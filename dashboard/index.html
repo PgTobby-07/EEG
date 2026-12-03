@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AHEPA EEG Dementia Benchmark &amp; Leakage-Free Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>AHEPA EEG Dementia Explorer &amp; Leakage-Free Model Dashboard</h1>
+      <p>OpenNeuro ds004504 &bull; 88 Subjects (AD / FTD / CN) &bull; 19-Channel 10-20 @ 500 Hz</p>
+    </div>
+    <div class="status-pills" id="statusPills">
+      <span class="pill info">Loading metadata...</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="cohort">1. Cohort &amp; Montage Explorer</button>
+    <button class="tab-btn" data-tab="models">2. Model Accuracy &amp; Leakage Audit</button>
+    <button class="tab-btn" data-tab="signals">3. EEG Spectra, Topomaps &amp; Traces</button>
+    <button class="tab-btn" data-tab="literature">4. Literature Review &amp; Training Guide</button>
+  </nav>
+
+  <main class="container">
+    <div id="globalBanner"></div>
+
+    <!-- TAB 1: COHORT -->
+    <section id="tab-cohort" class="tab-panel active">
+      <div class="kpi-grid" id="cohortKpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Age vs. MMSE Score by Clinical Group</h2>
+          <p class="subtitle">Demonstrates why MMSE must be excluded from EEG inputs: every CN subject has MMSE = 30.</p>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--ad)"></i>AD (n=36)</span>
+            <span><i class="dot" style="background:var(--ftd)"></i>FTD (n=23)</span>
+            <span><i class="dot" style="background:var(--cn)"></i>CN (n=29)</span>
+          </div>
+          <svg id="ageMmseChart" class="chart" viewBox="0 0 560 300"></svg>
+        </div>
+
+        <div class="card">
+          <h2>19-Channel 10-20 Scalp Montage &amp; Recording Hours</h2>
+          <p class="subtitle">Reference: A1-A2 mastoids (derivatives) &bull; Band-pass 0.5-45 Hz, ASR + ICLabel.</p>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items:center;">
+            <svg id="montageSvg" class="chart" viewBox="0 0 280 280"></svg>
+            <svg id="durationBarChart" class="chart" viewBox="0 0 280 260"></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>BIDS Participant Metadata (N = 88)</h2>
+        <p class="subtitle">Live data parsed directly from <code>dataset/participants.tsv</code> and <code>*_eeg.json</code>.</p>
+        <div class="controls">
+          <label>Group:
+            <select id="cohortGroupFilter">
+              <option value="ALL">All Groups (88)</option>
+              <option value="A">AD - Alzheimer's (36)</option>
+              <option value="F">FTD - Frontotemporal (23)</option>
+              <option value="C">CN - Healthy Controls (29)</option>
+            </select>
+          </label>
+          <input type="text" id="cohortSearch" placeholder="Filter by participant_id (e.g., sub-012)..." />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Participant</th>
+                <th>Group</th>
+                <th>Gender</th>
+                <th>Age</th>
+                <th>MMSE</th>
+                <th>Duration (min)</th>
+                <th>Sampling</th>
+                <th>Derivatives .set</th>
+              </tr>
+            </thead>
+            <tbody id="cohortTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MODELS -->
+    <section id="tab-models" class="tab-panel">
+      <div id="modelsPlaceholder"></div>
+      <div id="modelsContent" style="display:none;">
+        <div class="controls">
+          <label>Classification Task:
+            <select id="taskSelect">
+              <option value="AD_vs_CN">AD vs. CN (Binary)</option>
+              <option value="FTD_vs_CN">FTD vs. CN (Binary)</option>
+              <option value="AD_vs_FTD_vs_CN">AD vs. FTD vs. CN (3-Class)</option>
+            </select>
+          </label>
+          <label>Inspect Model Details:
+            <select id="modelSelect"></select>
+          </label>
+        </div>
+
+        <div class="kpi-grid" id="modelKpis"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>Subject-Level Accuracy vs. 90% Leakage Threshold</h2>
+            <p class="subtitle">Strict Leave-One-Subject-Out (LOSO-CV). Dashed red line marks the 90% leakage alert boundary.</p>
+            <svg id="modelBarChart" class="chart" viewBox="0 0 560 300"></svg>
+          </div>
+          <div class="card">
+            <h2>Subject-Level Confusion Matrix &amp; ROC</h2>
+            <p class="subtitle" id="cmSubtitle">Aggregated probability voting across held-out subject epochs.</p>
+            <div id="confusionMatrixWrap"></div>
+            <svg id="rocChart" class="chart" viewBox="0 0 520 210" style="margin-top:12px;"></svg>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>Top Discriminative EEG Features (Fold-Averaged)</h2>
+            <p class="subtitle">Selected strictly inside training folds (SelectKBest + model importances).</p>
+            <svg id="featImpChart" class="chart" viewBox="0 0 560 330"></svg>
+          </div>
+          <div class="card">
+            <h2>Unsupervised 2D Subject PCA &amp; Prediction Audit</h2>
+            <p class="subtitle">Subject-mean EEG feature projection (labels not used to fit PCA).</p>
+            <svg id="pcaChart" class="chart" viewBox="0 0 560 280"></svg>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Per-Subject 3-Class LOSO Predictions</h2>
+          <p class="subtitle" id="subPredSubtitle"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Participant</th>
+                  <th>True</th>
+                  <th>Predicted</th>
+                  <th>Status</th>
+                  <th>Epochs</th>
+                  <th>Epoch Agreement</th>
+                  <th>P(AD) / P(FTD) / P(CN)</th>
+                </tr>
+              </thead>
+              <tbody id="subPredTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: EEG SIGNALS & TOPOMAPS -->
+    <section id="tab-signals" class="tab-panel">
+      <div id="signalsPlaceholder"></div>
+      <div id="signalsContent" style="display:none;">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Group-Mean Relative Power Spectral Density (0.5 - 45 Hz)</h2>
+            <p class="subtitle">Averaged across subjects first so every participant contributes equally.</p>
+            <div class="legend">
+              <span><i class="dot" style="background:var(--ad)"></i>AD</span>
+              <span><i class="dot" style="background:var(--ftd)"></i>FTD</span>
+              <span><i class="dot" style="background:var(--cn)"></i>CN</span>
+            </div>
+            <svg id="psdChart" class="chart" viewBox="0 0 560 310"></svg>
+          </div>
+
+          <div class="card">
+            <h2>19-Channel Scalp Band-Power Topomaps</h2>
+            <p class="subtitle">Compare cortical spectral distributions across groups (AD slowing vs. CN posterior alpha).</p>
+            <div class="controls">
+              <label>Band / Biomarker:
+                <select id="topoBandSelect">
+                  <option value="alpha">Alpha (8 - 13 Hz)</option>
+                  <option value="theta">Theta (4 - 8 Hz)</option>
+                  <option value="delta">Delta (0.5 - 4 Hz)</option>
+                  <option value="beta">Beta (13 - 30 Hz)</option>
+                  <option value="slowing">Slowing Ratio (D+T)/(A+B)</option>
+                </select>
+              </label>
+            </div>
+            <div id="topoGrid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Representative 4-Second EEG Traces (Preprocessed Derivatives)</h2>
+          <p class="subtitle">Inspect cleaned 19-channel recordings after 0.5-45 Hz filtering, ASR, and ICLabel artifact rejection.</p>
+          <div class="controls">
+            <label>Group Sample:
+              <select id="traceGroupSelect">
+                <option value="A">AD Representative Subject</option>
+                <option value="F">FTD Representative Subject</option>
+                <option value="C">CN Representative Subject</option>
+              </select>
+            </label>
+            <span id="traceSubjectInfo" style="color:var(--muted); font-size:0.84rem;"></span>
+          </div>
+          <svg id="traceChart" class="chart" viewBox="0 0 1100 420"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LITERATURE & TRAINING GUIDE -->
+    <section id="tab-literature" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Literature Benchmarks: Leakage-Free vs. Leaky Splits</h2>
+          <p class="subtitle">Why &ge; 90% accuracy on ds004504 signals epoch-level data leakage (+7% to +10% inflation).</p>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--ok)"></i>Validity Tier 1 (Leakage-Free LOSO / Subject Split)</span>
+            <span><i class="dot" style="background:var(--danger)"></i>Includes Validity Tier 3 (Epoch-Level Leakage)</span>
+          </div>
+          <svg id="litChart" class="chart" viewBox="0 0 560 320"></svg>
+        </div>
+
+        <div class="card">
+          <h2>How to Run Training Yourself (Exact Steps)</h2>
+          <p class="subtitle">Run these commands in PowerShell from <code>c:\Users\hp\Documents\EEG</code>.</p>
+          <pre class="codebox"># 1. Install dependencies using uv (fast reproducible environment)
+uv sync
+
+# 2. Fetch real .set EEG binaries (replaces 209-byte git-annex pointer stubs)
+uv run python src/download_data.py
+
+# 3. Extract leakage-free 4s epoch features + PSD/topomap viz summaries
+uv run python src/features.py
+
+# 4. Run strict 88-fold LOSO-CV training &amp; leakage audit
+uv run python src/train.py --cv loso
+
+# Optional: compare against leaky epoch-level KFold to observe the &gt;=90% trap
+uv run python src/train.py --cv loso --compare-naive-leakage
+
+# 5. Launch or refresh this dashboard
+python src/serve_dashboard.py</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Structured Literature Review (ds004504 / AHEPA Benchmark)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Study / Benchmark</th>
+                <th>Task</th>
+                <th>Validation Protocol</th>
+                <th>Leakage-Free?</th>
+                <th>Reported Accuracy</th>
+                <th>Key Findings</th>
+              </tr>
+            </thead>
+            <tbody id="litTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

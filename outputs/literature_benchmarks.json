@@ -1,0 +1,62 @@
+{
+  "title": "AHEPA EEG Benchmark (OpenNeuro ds004504) Literature Comparison",
+  "key_warning": "On ds004504, epoch-level k-fold splitting leaks subject identity across train and test folds, systematically inflating accuracy by 7-10% and pushing nominal accuracy >= 90%.",
+  "studies": [
+    {
+      "study": "Miltiadous et al. (2023) - DICE-net (IEEE Access)",
+      "task": "AD vs. CN",
+      "validation": "Strict LOSO-CV (Validity Tier 1)",
+      "leakage_free": true,
+      "accuracy_pct": 83.28,
+      "notes": "Convolution-Transformer on band power + coherence; F1 = 84.12%."
+    },
+    {
+      "study": "Miltiadous et al. (2023) - DICE-net (IEEE Access)",
+      "task": "FTD vs. CN",
+      "validation": "Strict LOSO-CV (Validity Tier 1)",
+      "leakage_free": true,
+      "accuracy_pct": 74.96,
+      "notes": "Lower separability due to subtler FTD vs. CN resting-state differences."
+    },
+    {
+      "study": "AHEPA Benchmark Review (2026) - Validity Tier 1 Mean",
+      "task": "AD vs. CN",
+      "validation": "Strict Subject-Level / LOSO-CV",
+      "leakage_free": true,
+      "accuracy_pct": 82.11,
+      "notes": "Mean across leakage-free studies in 46-paper scoping review."
+    },
+    {
+      "study": "AHEPA Benchmark Review (2026) - All Studies Mean",
+      "task": "AD vs. CN",
+      "validation": "Includes Epoch-Level CV (Validity Tier 3)",
+      "leakage_free": false,
+      "accuracy_pct": 90.81,
+      "notes": "Inflated past 90% threshold by epoch-level data leakage (+8.7 pp)."
+    },
+    {
+      "study": "AHEPA Benchmark Review (2026) - Validity Tier 1 Mean",
+      "task": "FTD vs. CN",
+      "validation": "Strict Subject-Level / LOSO-CV",
+      "leakage_free": true,
+      "accuracy_pct": 75.18,
+      "notes": "Mean across leakage-free studies in 46-paper scoping review."
+    },
+    {
+      "study": "AHEPA Benchmark Review (2026) - All Studies Mean",
+      "task": "FTD vs. CN",
+      "validation": "Includes Epoch-Level CV (Validity Tier 3)",
+      "leakage_free": false,
+      "accuracy_pct": 86.53,
+      "notes": "Inflated by +11.35 pp due to epoch-level splitting."
+    },
+    {
+      "study": "Classical ML Spectral + Complexity Baseline",
+      "task": "AD vs. FTD vs. CN (3-class)",
+      "validation": "Strict LOSO-CV + Fold-Internal Selection",
+      "leakage_free": true,
+      "accuracy_pct": 70.45,
+      "notes": "3-class resting EEG baseline under strict subject-independent evaluation."
+    }
+  ]
+}
